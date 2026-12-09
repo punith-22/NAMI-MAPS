@@ -6,6 +6,7 @@ import socket
 import sys
 import time
 
+from modules.dashboard import render_report
 from modules.discovery import discover_hosts
 from modules.engine import ConnectEngine, UdpEngine, scan_ports
 from modules.models import HostResult
@@ -31,6 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-sn", action="store_true", help="Host discovery only")
     parser.add_argument("-Pn", action="store_true", help="Skip host discovery")
     parser.add_argument("-T", "--timing", type=int, choices=range(1, 6), default=3)
+    parser.add_argument("--dashboard", action="store_true", help="Show terminal report dashboard")
     parser.add_argument("-v", "--verbose", action="store_true")
     parser.add_argument("-oN", metavar="FILE", help="Normal output file")
     parser.add_argument("-oJ", metavar="FILE", help="JSON output file")
@@ -147,7 +149,7 @@ def main() -> int:
     ]
 
     text = normal(serializable, args.verbose)
-    print(text)
+    print(render_report(serializable) if args.dashboard else text)
 
     if args.oN:
         with open(args.oN, "w", encoding="utf-8") as handle:
