@@ -16,7 +16,7 @@ def render_report(records, color=None):
     ]
     for host in records:
         lines.append(paint(f"\n [+] {host.get('host', '?')}  {host.get('hostname', '')}", "1;36"))
-        lines.append(" PORT        STATE           SERVICE")
+        lines.append(" PORT        STATE           SERVICE / VERSION [MATCH]")
         for port in host.get("ports", []):
             if port.get("state") not in ("open", "open|filtered"):
                 continue
@@ -24,5 +24,7 @@ def render_report(records, color=None):
             state = port.get("state", "unknown")
             service = " ".join(str(port.get(k, "")) for k in ("service", "product", "version")).strip()
             service = "".join(c for c in service if c.isprintable())
+            match = port.get("confidence") or "not-probed"
+            service += f" [{match}]"
             lines.append(f" {endpoint:11} {paint(state.ljust(15), '32' if state == 'open' else '33')} {service}")
     return "\n".join(lines)
