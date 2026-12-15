@@ -109,7 +109,7 @@ Match labels:
 
 These are evidence categories, not calibrated probabilities or proof of
 software identity. Hidden, modified or misleading banners can defeat
-identification. UDP fingerprints, broad protocol probing and OS detection
+identification. UDP fingerprints, broad protocol probing and TCP/IP OS fingerprinting
 remain future work.
 
 For a local authorized lab, use:
@@ -123,6 +123,35 @@ Run offline regression tests (no target connections):
 ```bash
 python3 -m unittest discover -s tests -v
 ```
+
+## Host intelligence
+
+With `-sV`, NAMI now adds a `host_profile` to each TCP scan report.
+It uses already collected service evidence; no additional network probes
+are sent for this feature.
+
+- OS hints: Ubuntu, Debian, FreeBSD or Windows when an observed service
+  explicitly suggests one. Generic OpenSSH is not evidence of Linux.
+- Service roles: web, mail, file transfer and remote administration.
+  Multiple roles may coexist; these are not physical device types.
+- Conflicting OS families are reported as ambiguous; absent evidence is unknown.
+- Even a matching OS hint has low confidence because banners can be
+  modified and services can run in containers or behind proxies.
+
+The terminal dashboard, JSON/XML output and offline web report viewer
+display these fields. Filtered web exports preserve the original host
+profile, which describes the full imported report rather than just
+the selected ports. This is not active TCP/IP OS fingerprinting or
+router, CCTV or IoT model identification.
+
+Local example:
+
+```bash
+python3 nami.py 127.0.0.1 -Pn -sV --dashboard -oJ report.json
+python3 -m unittest discover -s tests -v
+```
+
+Import `report.json` into `docs/index.html` to view host hints in a browser.
 
 ## Architecture
 
