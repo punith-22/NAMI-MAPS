@@ -9,6 +9,7 @@ import time
 from modules.dashboard import render_report
 from modules.discovery import discover_hosts
 from modules.engine import ConnectEngine, UdpEngine, scan_ports
+from modules.host_profile import classify_host
 from modules.models import HostResult
 from modules.output import normal, write_json, write_xml
 from modules.ports import parse_ports, timing_profile
@@ -147,6 +148,10 @@ def main() -> int:
         }
         for item in results
     ]
+
+    if args.sV and not args.sU and not args.sn:
+        for item in serializable:
+            item["host_profile"] = classify_host(item["ports"])
 
     text = normal(serializable, args.verbose)
     print(render_report(serializable) if args.dashboard else text)
