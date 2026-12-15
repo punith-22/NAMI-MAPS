@@ -95,6 +95,35 @@ python3 nami.py -sT -sV -p 22,80,443 -oJ scan.json 192.168.1.10
 python3 nami.py -sT -sV -p 22,80,443 -oX scan.xml 192.168.1.10
 ```
 
+## Fingerprint intelligence
+
+The existing `-sV` option classifies observed TCP banners using curated
+SSH, HTTP, FTP, SMTP, IMAP and POP3 signatures. Product versions are
+extracted separately from protocol versions.
+
+Match labels:
+- **High:** recognizable product and self-reported version.
+- **Medium:** recognizable protocol or product without a version.
+- **Low:** conventional port assignment only; not a verified service.
+- **Unknown:** no matching evidence.
+
+These are evidence categories, not calibrated probabilities or proof of
+software identity. Hidden, modified or misleading banners can defeat
+identification. UDP fingerprints, broad protocol probing and OS detection
+remain future work.
+
+For a local authorized lab, use:
+
+```bash
+python3 nami.py 127.0.0.1 -Pn -sV --dashboard
+```
+
+Run offline regression tests (no target connections):
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
 ## Architecture
 
 ```text
