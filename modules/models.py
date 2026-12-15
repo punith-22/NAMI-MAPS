@@ -15,6 +15,8 @@ class PortResult:
     reason: str = ""
     latency_ms: Optional[float] = None
     banner: str = ""
+    confidence: str = ""
+    evidence: str = ""
 
 
 @dataclass
