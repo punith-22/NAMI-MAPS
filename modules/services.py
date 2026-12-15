@@ -1,8 +1,9 @@
 """Service identification probes for NAMI Maps."""
 
-import re
 import socket
 import ssl
+
+from .fingerprint import classify_banner
 
 
 COMMON_SERVICES = {
@@ -15,7 +16,8 @@ COMMON_SERVICES = {
 
 def identify(host: str, port: int, timeout: float = 1.0) -> dict:
     service = COMMON_SERVICES.get(port, "unknown")
-    result = {"service": service, "product": "", "version": "", "banner": ""}
+    result = classify_banner("", service)
+    result["banner"] = ""
 
     try:
         sock = socket.create_connection((host, port), timeout=timeout)
@@ -45,32 +47,7 @@ def identify(host: str, port: int, timeout: float = 1.0) -> dict:
     except (OSError, ssl.SSLError):
         return result
 
-    banner = result["banner"]
-
-    if banner.startswith("SSH-"):
-        result["service"] = "ssh"
-        match = re.search(r"SSH-[0-9.]+-([^\s]+)", banner)
-        if match:
-            result["product"] = match.group(1)
-    elif banner.startswith("HTTP/"):
-        result["service"] = "https" if port in {443, 8443} else "http"
-        server = re.search(r"(?im)^server:\s*(.+)$", banner)
-        if server:
-            result["product"] = server.group(1).strip()
-        powered = re.search(r"(?im)^x-powered-by:\s*(.+)$", banner)
-        if powered and not result["product"]:
-            result["product"] = powered.group(1).strip()
-    elif port == 21 and banner.startswith("220"):
-        result["service"] = "ftp"
-    elif port in {25, 465, 587} and banner.startswith("220"):
-        result["service"] = "smtp"
-
-    match = re.search(
-        r"(?:version|/)([0-9]+(?:\.[0-9]+){1,3})",
-        banner,
-        re.I,
-    )
-    if match:
-        result["version"] = match.group(1)
-
+    result.update(classify_banner(
+        result["banner"], service, tls=service in {"https", "https-alt"}
+    ))
     return result
