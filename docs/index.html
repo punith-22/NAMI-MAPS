@@ -1,0 +1,72 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><title>NAMI-MAPS • Network inventory</title>
+<style>
+*{box-sizing:border-box}body{background:#090f18;color:#eff5ff;margin:0 auto;padding:24px 5%;max-width:1350px;font:15px Arial}header,nav,footer,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between;padding-bottom:22px;border-bottom:1px solid #253142}strong{letter-spacing:2px;font-size:19px}b,em{color:#5af0ce;font-style:normal}button,input,select{font:inherit;background:#111d2d;color:inherit;border:1px solid #324257;border-radius:8px;padding:11px 14px;cursor:pointer;max-width:100%}button:hover{border-color:aquamarine}#upload{background:#61efd0;color:#062520;font-weight:bold}article,main{background:#101a29;border:1px solid #26354a;border-radius:16px;margin:22px 0;overflow:hidden}article{padding:32px;background:radial-gradient(circle at 82% 50%,#13474955,transparent 38%),#101a29;position:relative}canvas{pointer-events:none;position:absolute;right:0;top:0;width:43%;height:100%}h1{font-size:clamp(28px,4vw,46px);letter-spacing:-1.5px;margin:16px 0}small,th,footer,#msg{font:12px monospace;color:#9eb1ca;letter-spacing:1px}section{margin-top:30px;gap:4vw}section div{display:grid;gap:6px}section span{font:bold 29px monospace}main nav{padding:20px}input{flex:1;min-width:150px}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left}td,th{padding:16px 21px;border-top:1px solid #243247}th{background:#0d1623}td:first-child,td:nth-child(2){font:14px monospace}td:last-child{color:#afc1d9}tr:hover{background:#172539}footer{border:0;margin-top:26px}#label{display:block;max-width:55%;overflow-wrap:anywhere}#pager{justify-content:flex-end}#msg{letter-spacing:0} @media(max-width:740px){canvas{display:none}article{padding:20px}#label{max-width:100%}section{justify-content:space-between}body{padding:16px}td,th{padding:14px}}
+</style>
+<header><strong><b>≋</b> NAMI<b>–</b>MAPS</strong><nav><button id=demo>Demo</button><button id=upload>↑ Import JSON</button><input hidden type=file id=file accept=".json,application/json"></nav></header>
+<article><small id=label></small><h1>Network inventory</h1><small>OFFLINE REPORT VIEWER</small><section id=stats></section><canvas width=900 height=500 aria-hidden=true></canvas></article>
+<div id=msg role=status></div>
+<main><nav><input type=search id=q placeholder="Search host, port, service or version" aria-label=Search><select id=state aria-label="Port state"></select><button id=save>↓ Export JSON</button></nav>
+<div style="overflow:auto"><table><thead><tr><th>HOST</th><th>PORT</th><th>STATE</th><th>SERVICE</th><th>PRODUCT / VERSION</th></tr></thead><tbody id=rows></tbody></table></div>
+<nav id=pager><small id=count></small><button id=prev aria-label=Previous>←</button><button id=next aria-label=Next>→</button></nav></main>
+<footer>Developed by Punith Kumar M G <span>Local processing • No uploads</span></footer>
+<script>
+const $=id=>document.getElementById(id),ctx=document.querySelector('canvas').getContext('2d')
+for(let i=0;i<56;i++){
+ ctx.beginPath();ctx.strokeStyle='rgba(87,239,205,'+(.15+.5*i/56)+')'
+ for(let x=0;x<=900;x+=3)ctx.lineTo(x,130+i*5+Math.sin(x/105+i*.056)*x*.16+42*Math.cos(x/64-i*.05))
+ ctx.stroke()
+}
+let data=[],filtered=[],page=0
+function load(obj,title){
+ const hosts=Array.isArray(obj)?obj:obj.hosts??obj.results??obj.records
+ if(!Array.isArray(hosts))throw Error()
+ const clean=hosts.map(h=>{
+ if(!h.host||!Array.isArray(h.ports))throw Error()
+ return {host:String(h.host),hostname:String(h.hostname||''),ports:h.ports.map(p=>{
+ if(!Number.isInteger(+p.port)||+p.port<1||+p.port>65535)throw Error()
+ return {port:+p.port,protocol:String(p.protocol||'?'),state:String(p.state||'unknown'),service:String(p.service||''),product:String(p.product||''),version:String(p.version||'')}
+ })}})
+ data=clean.flatMap(({host,hostname,ports})=>ports.map(p=>({host,hostname,...p})))
+ $('label').textContent=title
+ $('stats').replaceChildren()
+ for(const [name,n] of [['HOSTS',clean.length],['PORT RECORDS',data.length],['OPEN',data.filter(p=>p.state==='open').length]]){
+ let d=document.createElement('div');d.innerHTML='<small>'+name+'</small><span>'+n.toLocaleString()+'</span>';$('stats').append(d)}
+ $('state').replaceChildren(new Option('All states',''))
+ for(let s of new Set(data.map(p=>p.state)))$('state').add(new Option(s,s))
+ $('q').value='';$('msg').textContent='';filter()
+}
+function filter(){
+ const term=$('q').value.trim().toLowerCase()
+ filtered=data.filter(p=>(!$('state').value||p.state===$('state').value)&&(!term||Object.values(p).join(' ').toLowerCase().includes(term)))
+ page=0;render()
+}
+function render(){
+ $('rows').replaceChildren()
+ for(let p of filtered.slice(page*50,page*50+50)){
+ let row=$('rows').insertRow()
+ for(let val of [p.host+' '+p.hostname,p.port+'/'+p.protocol,p.state,p.service||'—',[p.product,p.version].join(' ').trim()||'—'])row.insertCell().textContent=val
+ row.cells[2].style.color=p.state==='open'?'#61efd0':'#edbd78'
+ }
+ $('count').textContent=filtered.length?(page*50+1)+'–'+Math.min(filtered.length,page*50+50)+' of '+filtered.length:'No matching records'
+ $('prev').disabled=!page;$('next').disabled=(page+1)*50>=filtered.length;$('save').disabled=!filtered.length
+}
+$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()}
+$('q').oninput=$('state').onchange=filter
+$('upload').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return
+ e.target.value=''
+ try{load(JSON.parse(await f.text()),f.name)}
+ catch{$('msg').textContent='Import failed. Expected a JSON array of hosts with host and ports fields. Previous report retained.'}
+}
+$('save').onclick=()=>{
+ let groups=new Map()
+ for(let {host,hostname,...p} of filtered){
+ let k=JSON.stringify([host,hostname]);if(!groups.has(k))groups.set(k,{host,hostname,ports:[]})
+ groups.get(k).ports.push(p)}
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify([...groups.values()],null,2)],{type:'application/json'}));a.download='nami-filtered.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+$('demo').onclick=()=>load(['gateway','web','storage','resolver'].map((hostname,i)=>({hostname,host:'192.0.2.'+(10+i),ports:[
+[[443,'https','nginx','1.26'],[80,'http','','','closed']],[[443,'https','Caddy','2.8'],[22,'ssh','OpenSSH','9.8']],[[445,'smb','Samba','4.20'],[139,'netbios','','','filtered']],[[53,'dns','Unbound','1.21']]][i].map(([port,service,product,version,state='open'])=>({port,service,product,version,state,protocol:i===3?'udp':'tcp'}))})),'● DEMO DATA / LAB NETWORK')
+$('demo').click()
+</script></html>
