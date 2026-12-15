@@ -16,6 +16,12 @@ def render_report(records, color=None):
     ]
     for host in records:
         lines.append(paint(f"\n [+] {host.get('host', '?')}  {host.get('hostname', '')}", "1;36"))
+        profile = host.get("host_profile")
+        if profile:
+            lines.append(paint(f" OS HINT: {profile['os_hint']} [{profile['os_confidence']}]", "36"))
+            lines.append(" ROLES: " + (", ".join(profile["device_roles"]) or "Unknown"))
+            for evidence in profile["os_evidence"]:
+                lines.append(" EVIDENCE: " + evidence)
         lines.append(" PORT        STATE           SERVICE / VERSION [MATCH]")
         for port in host.get("ports", []):
             if port.get("state") not in ("open", "open|filtered"):
