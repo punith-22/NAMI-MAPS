@@ -11,6 +11,12 @@ def normal(results: list[dict], verbose: bool = False) -> str:
         if host.get("hostname"):
             lines.append(f"Hostname: {host['hostname']}")
         lines.append(f"Host is {'up' if host.get('state') == 'up' or host.get('up') else 'down'}.")
+        profile = host.get("host_profile")
+        if profile:
+            lines.append(f"OS hint: {profile['os_hint']} ({profile['os_confidence']})")
+            lines.append("Service roles: " + (", ".join(profile["device_roles"]) or "Unknown"))
+            if verbose:
+                lines.extend("OS evidence: " + e for e in profile["os_evidence"])
         if host.get("ports"):
             lines.append("PORT\tSTATE\tSERVICE\tVERSION\tMATCH")
             for p in host["ports"]:
@@ -33,6 +39,16 @@ def write_xml(results: list[dict], path: str) -> None:
         node = ET.SubElement(root, "host", address=host["host"], status="up" if host.get("state") == "up" or host.get("up") else "down")
         if host.get("hostname"):
             ET.SubElement(node, "hostname").text = host["hostname"]
+        profile = host.get("host_profile")
+        if profile:
+            info = ET.SubElement(node, "host_profile", method=profile["method"],
+                                 os_hint=profile["os_hint"], os_confidence=profile["os_confidence"])
+            for e in profile["os_evidence"]:
+                ET.SubElement(info, "os_evidence").text = e
+            for role in profile["device_roles"]:
+                entry = ET.SubElement(info, "role", name=role)
+                for e in profile["role_evidence"][role]:
+                    ET.SubElement(entry, "evidence").text = e
         ports = ET.SubElement(node, "ports")
         for p in host.get("ports", []):
             ET.SubElement(
