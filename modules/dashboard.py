@@ -1,31 +1,42 @@
 """Terminal presentation for completed NAMI reports."""
+import os
 import sys
 from collections import Counter
 
+from .status import clean, status, summary
+
+
 def render_report(records, color=None):
-    color = sys.stdout.isatty() if color is None else color
+    if color is None:
+        color = sys.stdout.isatty() and "NO_COLOR" not in os.environ
+
     def paint(value, code):
         return f"\033[{code}m{value}\033[0m" if color else str(value)
+
     counts = Counter(p.get("state", "unknown") for h in records for p in h.get("ports", []))
+    labels = Counter(status(h)[1] for h in records)
     lines = [
-        paint("╔══════════════════════════════════════════════════════╗", "36"),
-        paint("║ N A M I   / /   M A P S     NETWORK INTELLIGENCE    ║", "1;36"),
-        paint("╚══════════════════════════════════════════════════════╝", "36"),
-        f" HOSTS: {len(records)}   PORT RESULTS: {sum(counts.values())}   OPEN: {counts['open']}",
-        " STATES: " + " | ".join(f"{k}: {v}" for k, v in sorted(counts.items())),
+        paint("  ≋  NAMI MAPS    /    Device report", "1;36"),
+        f"  {len(records)} device records    {sum(counts.values())} port records    {counts['open']} open",
+        "  " + "    ".join(f"{label} {number}" for label, number in labels.items()),
     ]
-    for host in records:
-        lines.append(paint(f"\n [+] {host.get('host', '?')}  {host.get('hostname', '')}", "1;36"))
+    if counts:
+        lines.append("  Ports    " + "    ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+    for i, host in enumerate(records, 1):
+        name = clean(host.get("hostname") or "")
+        lines.append(paint(f"\n  {i:>3}   {clean(host.get('host', '?'))}  {name}", "1;36"))
+        lines.append("        " + summary(host))
         profile = host.get("host_profile")
         if profile:
             lines.append(paint(f" OS HINT: {profile['os_hint']} [{profile['os_confidence']}]", "36"))
             lines.append(" ROLES: " + (", ".join(profile["device_roles"]) or "Unknown"))
             for evidence in profile["os_evidence"]:
                 lines.append(" EVIDENCE: " + evidence)
+        visible = [p for p in host.get("ports", []) if p.get("state") in ("open", "open|filtered")]
+        if not visible:
+            continue
         lines.append(" PORT        STATE           SERVICE / VERSION [MATCH]")
-        for port in host.get("ports", []):
-            if port.get("state") not in ("open", "open|filtered"):
-                continue
+        for port in visible:
             endpoint = f"{port.get('port')}/{port.get('protocol', '?')}"
             state = port.get("state", "unknown")
             service = " ".join(str(port.get(k, "")) for k in ("service", "product", "version")).strip()

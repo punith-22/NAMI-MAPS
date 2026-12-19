@@ -27,6 +27,7 @@ class HostResult:
     reason: str = ""
     latency_ms: Optional[float] = None
     ports: list[PortResult] = field(default_factory=list)
+    engine_note: str = ""
 
 
 @dataclass

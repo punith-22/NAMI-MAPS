@@ -1,76 +1,356 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><title>NAMI-MAPS • Network inventory</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>NAMI Maps · Device status</title>
 <style>
-*{box-sizing:border-box}body{background:#090f18;color:#eff5ff;margin:0 auto;padding:24px 5%;max-width:1350px;font:15px Arial}header,nav,footer,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between;padding-bottom:22px;border-bottom:1px solid #253142}strong{letter-spacing:2px;font-size:19px}b,em{color:#5af0ce;font-style:normal}button,input,select{font:inherit;background:#111d2d;color:inherit;border:1px solid #324257;border-radius:8px;padding:11px 14px;cursor:pointer;max-width:100%}button:hover{border-color:aquamarine}#upload{background:#61efd0;color:#062520;font-weight:bold}article,main{background:#101a29;border:1px solid #26354a;border-radius:16px;margin:22px 0;overflow:hidden}article{padding:32px;background:radial-gradient(circle at 82% 50%,#13474955,transparent 38%),#101a29;position:relative}canvas{pointer-events:none;position:absolute;right:0;top:0;width:43%;height:100%}h1{font-size:clamp(28px,4vw,46px);letter-spacing:-1.5px;margin:16px 0}small,th,footer,#msg{font:12px monospace;color:#9eb1ca;letter-spacing:1px}section{margin-top:30px;gap:4vw}section div{display:grid;gap:6px}section span{font:bold 29px monospace}main nav{padding:20px}input{flex:1;min-width:150px}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left}td,th{padding:16px 21px;border-top:1px solid #243247}th{background:#0d1623}td:first-child,td:nth-child(2){font:14px monospace}td:last-child{color:#afc1d9}tr:hover{background:#172539}footer{border:0;margin-top:26px}#label{display:block;max-width:55%;overflow-wrap:anywhere}#pager{justify-content:flex-end}#msg{letter-spacing:0} @media(max-width:740px){canvas{display:none}article{padding:20px}#label{max-width:100%}section{justify-content:space-between}body{padding:16px}td,th{padding:14px}}
+:root{color-scheme:dark;--bg:#091117;--panel:#101d26;--line:#263945;--dim:#a4b9c7;--ink:#edf6fa;--mint:#73edd0;--amber:#ffcf86}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1380px;padding:28px 5%;font:15px/1.45 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header,nav,footer,.tools,.tabs,.brand,.stats,.pages{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,footer,.pages{justify-content:space-between}
+.brand{font-size:18px;font-weight:730;letter-spacing:2.4px}
+.brand svg{color:var(--mint)}
+button,input,select{font:inherit;font-size:14px;color:inherit;border:1px solid #36505d;border-radius:8px;padding:10px 14px;background:#12232e;max-width:100%}
+button,select{cursor:pointer}
+button:hover:not(:disabled),select:hover{border-color:var(--mint)}
+button:disabled{opacity:.46;cursor:default}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+#upload{background:var(--mint);border-color:transparent;font-weight:700;color:#052f29}
+article,main{border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden;margin:22px 0}
+article{position:relative;padding:28px 32px;background:radial-gradient(ellipse at 90% 70%,#143f41 0%,transparent 45%),#101d26}
+canvas{pointer-events:none;position:absolute;inset:0 0 0 auto;width:43%;height:100%}
+h1{margin:8px 0 4px;line-height:1.12;font-size:clamp(30px,4vw,43px);letter-spacing:-1.4px}
+small,th,#label,.index,.addr,.badge,.pages,.stats,.entry,footer{font:12px/1.45 ui-monospace,monospace;color:var(--dim)}
+#label{letter-spacing:1.1px;color:var(--mint);display:block;overflow-wrap:anywhere;max-width:57%}
+.stats{margin-top:26px;gap:4vw}
+.stats span{display:block;font-size:26px;color:var(--ink)}
+.tabs{gap:24px;border-bottom:1px solid var(--line);padding:0 22px}
+.tabs button{border:none;border-radius:0;background:none;padding:16px 0;color:var(--dim);font-weight:600;border-bottom:2px solid transparent}
+.tabs button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+.tabs small{margin-left:auto}
+.tools{padding:18px 22px}
+input{min-width:170px;flex:1}
+input::placeholder{color:#95aebb}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:left;font-size:14px}
+td,th{padding:14px 20px;border-block:1px solid var(--line)}
+th{font-size:11px;letter-spacing:1.1px;background:#0b171f}
+.addr{color:var(--ink);font-size:14px}
+td small{display:block}
+td.wrap{white-space:normal;min-width:175px;max-width:330px;overflow-wrap:anywhere;color:#c5d4dd}
+.badge{color:var(--amber);display:inline-flex;align-items:center;gap:8px;font-size:13px}
+.badge::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.good{color:var(--mint)}.neutral{color:var(--dim)}.error{color:#ffab9d}
+td button{font:13px ui-monospace,monospace;padding:7px 12px;color:var(--mint);border-color:#325353;background:#112a30}
+tr.detail td,.empty{white-space:normal;background:#0e1921;color:var(--dim);padding:20px 24px;line-height:1.7}
+tr.detail b{color:var(--ink)}
+tr:hover{background:#142733}
+.pages{padding:14px 22px}
+.pages button{padding:6px 12px}
+#msg{color:var(--amber);font-size:14px;overflow-wrap:anywhere}
+footer{padding-bottom:20px;gap:8px}
+@media(max-width:760px){
+ body{padding:16px}canvas{display:none}#label{max-width:100%}article{padding:20px}
+ .stats{justify-content:space-between;gap:10px;font-size:11px}.stats span{font-size:23px}
+ .tabs,.tools,.pages{padding-inline:14px}.tabs small{display:none}
+ .tools{gap:10px}.tools input{flex-basis:100%}.tools select{flex:1;min-width:100px}
+ td,th{padding:12px}.tools button,select{padding-inline:10px}
+ table.devices,table.devices tbody,table.devices tr,table.devices td{display:block;white-space:normal;overflow-wrap:anywhere}
+ table.devices thead,table.devices td.index{display:none}
+ table.devices tr{padding:14px;border-top:1px solid var(--line);position:relative}
+ table.devices td{border:none;padding:3px 0;max-width:none}
+ table.devices td.addr{padding-right:90px}
+ table.devices td.addr small{display:inline;margin-left:8px}
+ table.devices td:last-child:not([colspan]){position:absolute;top:10px;right:14px}
+ table.devices td.ports::after{content:' port records';color:var(--dim)}
+}
 </style>
-<header><strong><b>≋</b> NAMI<b>–</b>MAPS</strong><nav><button id=demo>Demo</button><button id=upload>↑ Import JSON</button><input hidden type=file id=file accept=".json,application/json"></nav></header>
-<article><small id=label></small><h1>Network inventory</h1><small>OFFLINE REPORT VIEWER • OS hints are inferred, not verified</small><section id=stats></section><canvas width=900 height=500 aria-hidden=true></canvas></article>
-<div id=msg role=status></div>
-<main><nav><input type=search id=q placeholder="Search host, port, service, OS or role" aria-label=Search><select id=state aria-label="Port state"></select><button id=save>↓ Export JSON</button></nav>
-<div style="overflow:auto"><table><thead><tr><th>HOST</th><th>PORT</th><th>STATE</th><th>SERVICE</th><th>PRODUCT / VERSION</th><th>MATCH</th><th>OS HINT</th><th>SERVICE ROLES</th></tr></thead><tbody id=rows></tbody></table></div>
-<nav id=pager><small id=count></small><button id=prev aria-label=Previous>←</button><button id=next aria-label=Next>→</button></nav></main>
-<footer>Developed by Punith Kumar M G <span>Local processing • No uploads</span></footer>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="35" height="32" viewBox="0 0 35 32" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" aria-hidden="true">
+    <path d="M2 10Q9 2 17 8T33 6 M2 17Q9 9 17 15T33 13 M2 24Q9 16 17 22T33 20"/>
+  </svg>NAMI MAPS</div>
+  <nav aria-label="Report"><button id="demo">Demo</button><button id="upload">↑ Import JSON</button><input hidden type="file" id="file" accept=".json,application/json"></nav>
+</header>
+<article>
+  <div id="label"></div>
+  <h1>Device status</h1>
+  <small>Saved observations · Power state can change after a check.</small>
+  <div class="stats">
+    <div>DEVICES<span id="devices">0</span></div>
+    <div>PORT RECORDS<span id="ports">0</span></div>
+    <div>OPEN PORTS<span id="openPorts">0</span></div>
+  </div>
+  <canvas width="900" height="500" aria-hidden="true"></canvas>
+</article>
+<div role="status" id="msg"></div>
+<main>
+  <nav class="tabs" aria-label="Report view">
+    <button id="hostView" aria-pressed="true">Devices</button>
+    <button id="portView" aria-pressed="false">Ports</button>
+    <small id="hint"></small>
+  </nav>
+  <div class="tools">
+    <input type="search" id="q" aria-label="Search this report" autocomplete="off">
+    <select id="state" aria-label="Status"></select>
+    <button id="save">↓ Export JSON</button>
+  </div>
+  <div class="scroll">
+    <table id="table"><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table>
+  </div>
+  <div class="pages"><span id="count" aria-live="polite"></span>
+    <nav aria-label="Page"><button id="prev" aria-label="Previous page">←</button><button id="next" aria-label="Next page">→</button></nav>
+  </div>
+</main>
+<footer>Developed by Punith Kumar M G <span>Offline viewer · Files stay on this device</span></footer>
 <script>
-const $=id=>document.getElementById(id),ctx=document.querySelector('canvas').getContext('2d')
-for(let i=0;i<56;i++){
- ctx.beginPath();ctx.strokeStyle='rgba(87,239,205,'+(.15+.5*i/56)+')'
- for(let x=0;x<=900;x+=3)ctx.lineTo(x,130+i*5+Math.sin(x/105+i*.056)*x*.16+42*Math.cos(x/64-i*.05))
- ctx.stroke()
+'use strict'
+const $ = id => document.getElementById(id)
+const ctx = document.querySelector('canvas').getContext('2d')
+for (let i=0; i<56; i++) {
+  ctx.beginPath()
+  ctx.strokeStyle='rgba(87,239,205,'+(.15+.5*i/56)+')'
+  for (let x=0; x<=900; x+=3)
+    ctx.lineTo(x,130+i*5+Math.sin(x/105+i*.056)*x*.16+42*Math.cos(x/64-i*.05))
+  ctx.stroke()
 }
-let data=[],filtered=[],page=0,profiles=new Map()
-function load(obj,title){
- const hosts=Array.isArray(obj)?obj:obj.hosts??obj.results??obj.records
- if(!Array.isArray(hosts))throw Error()
- const clean=hosts.map(h=>{
- if(!h.host||!Array.isArray(h.ports))throw Error()
- return {host:String(h.host),hostname:String(h.hostname||''),profile:h.host_profile&&typeof h.host_profile==='object'?h.host_profile:null,ports:h.ports.map(p=>{
- if(!Number.isInteger(+p.port)||+p.port<1||+p.port>65535)throw Error()
- return {port:+p.port,protocol:String(p.protocol||'?'),state:String(p.state||'unknown'),service:String(p.service||''),product:String(p.product||''),version:String(p.version||''),confidence:String(p.confidence||'not-probed'),evidence:String(p.evidence||'')}
- })}})
- profiles=new Map(clean.map(h=>[JSON.stringify([h.host,h.hostname]),h.profile]))
- data=clean.flatMap(({host,hostname,profile,ports})=>ports.map(p=>({host,hostname,...p,osHint:profile?String(profile.os_hint||'Unknown'):'—',osConfidence:profile?String(profile.os_confidence||'unknown'):'',roles:Array.isArray(profile?.device_roles)?profile.device_roles.map(String).join(', '):''})))
- $('label').textContent=title
- $('stats').replaceChildren()
- for(const [name,n] of [['HOSTS',clean.length],['PORT RECORDS',data.length],['OPEN',data.filter(p=>p.state==='open').length]]){
- let d=document.createElement('div');d.innerHTML='<small>'+name+'</small><span>'+n.toLocaleString()+'</span>';$('stats').append(d)}
- $('state').replaceChildren(new Option('All states',''))
- for(let s of new Set(data.map(p=>p.state)))$('state').add(new Option(s,s))
- $('q').value='';$('msg').textContent='';filter()
+
+// Keep these labels aligned with modules/status.py. A port is never a host row.
+const checks = new Map([
+  ['ping-ok', ['Ping succeeded','The local ping command reported success at check time.','good']],
+  ['no-reply', ['Unconfirmed','Ping did not confirm a reply. The device may still be on.','']],
+  ['ping-timeout', ['Unconfirmed','The ping process timed out. Power state is unknown.','']],
+  ['ping-missing', ['Check failed','This computer could not find the ping program.','error']],
+  ['ping-denied', ['Check failed','This computer did not allow the ping program to run.','error']],
+  ['ping-error', ['Check failed','The ping command failed. Device status is unknown.','error']],
+  ['discovery-skipped', ['Unchecked','The reachability check was skipped.','neutral']],
+  ['local-check-in', ['Local check-in','NAMI ran on this device at the recorded time.','good']]
+])
+function statusOf(h) {
+  if (checks.has(h.reason)) return checks.get(h.reason)
+  if (h.state==='up' || (h.state==null && h.up===true))
+    return ['Reported up','This report says up but does not document the check.','neutral']
+  if (h.state==='down' || (h.state==null && h.up===false))
+    return ['Reported down',"The saved label does not establish the device's power state.",'neutral']
+  return ['Unconfirmed','No reachability evidence was recorded.','']
 }
-function filter(){
- const term=$('q').value.trim().toLowerCase()
- filtered=data.filter(p=>(!$('state').value||p.state===$('state').value)&&(!term||Object.values(p).join(' ').toLowerCase().includes(term)))
- page=0;render()
+function normalize(obj) {
+  const list = Array.isArray(obj) ? obj : obj?.hosts ?? obj?.results ?? obj?.records
+  if (!Array.isArray(list)) throw Error()
+  return list.map((raw,i)=>{
+    if (typeof raw?.host!=='string' || !raw.host.trim() ||
+        (raw.ports!==undefined && !Array.isArray(raw.ports))) throw Error()
+    const ports = (raw.ports ?? []).map(p=>{
+      if (!['string','number'].includes(typeof p?.port) || !Number.isInteger(+p.port) ||
+          +p.port<1 || +p.port>65535) throw Error()
+      const port = {port:+p.port}
+      for (const key of ['protocol','state','service','product','version','confidence','evidence']) {
+        const value=p[key] ?? ''
+        if (!['string','number'].includes(typeof value)) throw Error()
+        port[key] = String(value)
+      }
+      port.state ||= 'unknown'
+      port.protocol ||= '?'
+      return port
+    })
+    const data = {host:raw.host,hostname:String(raw.hostname||''),ports}
+    for (const key of ['state','reason','observed_at','engine_note'])
+      if (typeof raw[key]==='string') data[key]=raw[key]
+    if (typeof raw.up==='boolean') data.up=raw.up
+    if (Number.isFinite(raw.latency_ms)) data.latency_ms=raw.latency_ms
+    const profile=raw.host_profile
+    if (profile && typeof profile==='object' && !Array.isArray(profile)) data.host_profile=profile
+    const os=String(profile?.os_hint||'')+(profile?.os_confidence?' ['+String(profile.os_confidence)+']':'')
+    const roles=Array.isArray(profile?.device_roles)?profile.device_roles.map(String).join(', '):''
+    const [label,reason,tone]=statusOf(data)
+    return {id:i+1,data,label,reason,tone,os,roles}
+  })
 }
-function render(){
- $('rows').replaceChildren()
- for(let p of filtered.slice(page*50,page*50+50)){
- let row=$('rows').insertRow()
- for(let val of [p.host+' '+p.hostname,p.port+'/'+p.protocol,p.state,p.service||'—',[p.product,p.version].join(' ').trim()||'—',p.confidence,p.osHint+(p.osConfidence?' ['+p.osConfidence+']':''),p.roles||'—'])row.insertCell().textContent=val
- row.cells[2].style.color=p.state==='open'?'#61efd0':'#edbd78'
- }
- $('count').textContent=filtered.length?(page*50+1)+'–'+Math.min(filtered.length,page*50+50)+' of '+filtered.length:'No matching records'
- $('prev').disabled=!page;$('next').disabled=(page+1)*50>=filtered.length;$('save').disabled=!filtered.length
+
+let devices=[], portRows=[], filtered=[], byHost=true, page=0, expanded=null, revision=0
+const pageSize=50
+function load(obj,title) {
+  const parsed=normalize(obj)
+  const entries=parsed.flatMap(h=>h.data.ports.map(p=>({h,p})))
+  devices=parsed
+  portRows=entries
+  $('label').textContent=title
+  $('msg').textContent=''
+  $('devices').textContent=devices.length.toLocaleString()
+  $('ports').textContent=portRows.length.toLocaleString()
+  $('openPorts').textContent=portRows.filter(({p})=>p.state==='open').length.toLocaleString()
+  switchView(true)
 }
-$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()}
+function switchView(hosts) {
+  byHost=hosts
+  $('hostView').setAttribute('aria-pressed',hosts)
+  $('portView').setAttribute('aria-pressed',!hosts)
+  $('table').className=hosts?'devices':'ports'
+  $('hint').textContent=hosts?'Use Why to review a device check.':'OS hints are estimates from the full report.'
+  $('q').value=''
+  $('q').placeholder=hosts?'Search devices or type why 2':'Search host, port, service, OS or role'
+  $('state').replaceChildren(new Option(hosts?'All statuses':'All states',''))
+  const values=hosts?devices.map(h=>h.label):portRows.map(row=>row.p.state)
+  for (const value of new Set(values)) $('state').add(new Option(value,value))
+  const headers=hosts?['#','DEVICE','STATUS','PORTS','OBSERVATION','DETAILS']:
+    ['DEVICE','PORT','STATE','SERVICE','PRODUCT / VERSION','MATCH','OS HINT','SERVICE ROLES']
+  $('head').replaceChildren(...headers.map(label=>{
+    const th=document.createElement('th')
+    th.scope='col'
+    th.textContent=label
+    return th
+  }))
+  filter()
+}
+function filter() {
+  const term=$('q').value.trim().toLowerCase()
+  const state=$('state').value
+  const ask=byHost && /^why\s+(\d+)$/.exec(term)
+  expanded=ask?Number(ask[1]):null
+  filtered=(byHost?devices:portRows).filter(item=>{
+    const h=byHost?item:item.h
+    if (state && state!==(byHost?h.label:item.p.state)) return false
+    if (ask) return h.id===expanded
+    if (!term) return true
+    const fields=[h.data.host,h.data.hostname,h.label,h.reason,h.os,h.roles]
+    if (!byHost) fields.push(...Object.values(item.p))
+    return fields.join(' ').toLowerCase().includes(term)
+  })
+  page=0
+  render()
+}
+function cell(row,value,style='') {
+  const el=row.insertCell()
+  el.textContent=value
+  el.className=style
+  return el
+}
+function address(row,h) {
+  const el=cell(row,h.data.host,'addr')
+  if (h.data.hostname && h.data.hostname!==h.data.host) {
+    const label=document.createElement('small')
+    label.textContent=h.data.hostname
+    el.append(label)
+  }
+}
+function badge(row,text,tone) {
+  const span=document.createElement('span')
+  span.className='badge '+tone
+  span.textContent=text
+  row.insertCell().append(span)
+}
+function drawDevice(row,h) {
+  cell(row,h.id,'index')
+  address(row,h)
+  badge(row,h.label,h.tone)
+  cell(row,h.data.ports.length,'ports')
+  cell(row,h.data.observed_at||h.reason,'wrap')
+  const button=document.createElement('button')
+  button.textContent=expanded===h.id?'Close':'Why?'
+  button.setAttribute('aria-label',button.textContent+' '+h.data.host)
+  button.setAttribute('aria-expanded',expanded===h.id)
+  button.id='why-'+h.id
+  button.onclick=()=>{
+    expanded=expanded===h.id?null:h.id
+    render()
+    $(button.id).focus({preventScroll:true})
+  }
+  row.insertCell().append(button)
+  if (expanded!==h.id) return
+  const detail=$('rows').insertRow()
+  detail.className='detail'
+  const el=detail.insertCell()
+  el.colSpan=6
+  const head=document.createElement('b')
+  head.textContent='Record '+h.id+'   ·   '+h.label
+  const lines=[h.reason]
+  if (['no-reply','ping-timeout'].includes(h.data.reason))
+    lines.push('A device can be running without replying to ping. For a dated check-in, run ./nami here on that device.')
+  if (h.data.reason==='local-check-in') lines.push('This saved record cannot verify the device’s current state.')
+  if (!h.data.ports.length) lines.push('There are no port records for this device.')
+  if (h.os) lines.push('OS hint   '+h.os)
+  if (h.roles) lines.push('Service roles   '+h.roles)
+  el.append(head)
+  for (const line of lines) el.append(document.createElement('br'),line)
+}
+function render() {
+  $('rows').replaceChildren()
+  const start=page*pageSize
+  for (const item of filtered.slice(start,start+pageSize)) {
+    const row=$('rows').insertRow()
+    if (byHost) {drawDevice(row,item); continue}
+    const {h,p}=item
+    address(row,h)
+    cell(row,p.port+'/'+p.protocol,'addr')
+    badge(row,p.state,p.state==='open'?'good':'')
+    for (const v of [p.service,[p.product,p.version].join(' ').trim(),p.confidence||'not-probed',h.os,h.roles])
+      cell(row,v||'—')
+  }
+  if (!filtered.length) {
+    const message=!devices.length?'This report contains no devices.':
+      !byHost && !portRows.length?'No port records. See Devices for check results.':'No matches. Clear the search or change the filter.'
+    cell($('rows').insertRow(),message,'empty').colSpan=byHost?6:8
+  }
+  $('count').textContent=filtered.length?(start+1)+'–'+Math.min(filtered.length,start+pageSize)+' of '+filtered.length:'0 records'
+  $('prev').disabled=!page
+  $('next').disabled=start+pageSize>=filtered.length
+  $('save').disabled=!filtered.length
+}
+function selection() {
+  if (byHost) return filtered.map(h=>h.data)
+  // Key by source row, since the same address can have several observations.
+  const groups=new Map()
+  for (const {h,p} of filtered) {
+    if (!groups.has(h.id)) groups.set(h.id,{...h.data,ports:[]})
+    groups.get(h.id).ports.push(p)
+  }
+  return [...groups.values()]
+}
+$('save').onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(selection(),null,2)],{type:'application/json'}))
+  a.download='nami-filtered.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+$('hostView').onclick=()=>switchView(true)
+$('portView').onclick=()=>switchView(false)
+$('prev').onclick=()=>{page--;expanded=null;render()}
+$('next').onclick=()=>{page++;expanded=null;render()}
 $('q').oninput=$('state').onchange=filter
 $('upload').onclick=()=>$('file').click()
 $('file').onchange=async e=>{
- const f=e.target.files[0];if(!f)return
- e.target.value=''
- try{load(JSON.parse(await f.text()),f.name)}
- catch{$('msg').textContent='Import failed. Expected a JSON array of hosts with host and ports fields. Previous report retained.'}
+  const file=e.target.files[0]
+  if (!file) return
+  const token=++revision
+  e.target.value=''
+  try {
+    const data=await file.text()
+    if (token===revision) load(JSON.parse(data),file.name)
+  } catch {
+    if (token===revision) $('msg').textContent='Could not read this NAMI JSON file. The previous report is still open.'
+  }
 }
-$('save').onclick=()=>{
- let groups=new Map()
- for(let {host,hostname,osHint,osConfidence,roles,...p} of filtered){
- let k=JSON.stringify([host,hostname]);if(!groups.has(k)){
- const profile=profiles.get(k)
- groups.set(k,{host,hostname,...(profile?{host_profile:profile}:{}),ports:[]})
- }
- groups.get(k).ports.push(p)}
- let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify([...groups.values()],null,2)],{type:'application/json'}));a.download='nami-filtered.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+$('demo').onclick=()=>{
+  revision++
+  load([
+    {host:'192.0.2.10',hostname:'studio',reason:'ping-ok',state:'up',ports:[
+      {port:443,protocol:'tcp',state:'open',service:'https',product:'nginx',version:'1.26',confidence:'high'},
+      {port:80,protocol:'tcp',state:'closed',service:'http'}]},
+    {host:'192.0.2.11',hostname:'desk',reason:'no-reply',state:'unknown',ports:[]},
+    {host:'192.0.2.12',hostname:'lab',reason:'ping-missing',state:'unknown',ports:[]},
+    {host:'192.0.2.13',hostname:'storage',reason:'ping-ok',state:'up',ports:[
+      {port:445,protocol:'tcp',state:'open',service:'smb',product:'Samba',version:'4.20',confidence:'high'},
+      {port:139,protocol:'tcp',state:'filtered',service:'netbios'}]},
+    {host:'192.0.2.14',hostname:'resolver',reason:'discovery-skipped',state:'unknown',ports:[
+      {port:53,protocol:'udp',state:'open|filtered',service:'dns'}]}
+  ],'DEMO DATA   /   LAB NETWORK')
 }
-$('demo').onclick=()=>load(['gateway','web','storage','resolver'].map((hostname,i)=>({hostname,host:'192.0.2.'+(10+i),ports:[
-[[443,'https','nginx','1.26'],[80,'http','','','closed']],[[443,'https','Caddy','2.8'],[22,'ssh','OpenSSH','9.8']],[[445,'smb','Samba','4.20'],[139,'netbios','','','filtered']],[[53,'dns','Unbound','1.21']]][i].map(([port,service,product,version,state='open'])=>({port,service,product,version,state,protocol:i===3?'udp':'tcp'}))})),'● DEMO DATA / LAB NETWORK')
 $('demo').click()
-</script></html>
+</script>
+</body>
+</html>

@@ -48,7 +48,7 @@ class FingerprintTests(unittest.TestCase):
              **classify_banner("SSH-2.0-OpenSSH_9.6p1")}
         ]}]
         self.assertIn("OpenSSH 9.6p1 [high]", render_report(records, color=False))
-        self.assertIn("Host is up.", normal(records))
+        self.assertIn("Reported up", normal(records))
         self.assertIn("OpenSSH 9.6p1", normal(records))
 
 

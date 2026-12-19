@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+"""Start the local NAMI console without loading any network engines."""
+import sys
+
+from modules.console import console
+
+if __name__ == "__main__":
+    sys.exit(console(sys.argv[1:]))

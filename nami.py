@@ -6,6 +6,7 @@ import socket
 import sys
 import time
 
+from modules.console import COMMANDS, console
 from modules.dashboard import render_report
 from modules.discovery import discover_hosts
 from modules.engine import ConnectEngine, UdpEngine, scan_ports
@@ -49,11 +50,15 @@ def scan_target(address, ports, args, timeout, workers, retries):
     except (socket.herror, OSError):
         hostname = ""
 
-    host = HostResult(address=address, hostname=hostname, state="up")
+    host = HostResult(
+        address=address, hostname=hostname,
+        state="unknown" if args.Pn else "up",
+        reason="discovery-skipped" if args.Pn else "ping-ok",
+    )
 
     if args.sn:
-        host.reason = "host-discovery"
-    elif args.sS:
+        return host
+    if args.sS:
         try:
             with SynEngine(address, timeout, retries) as engine:
                 host.ports = sorted(
@@ -69,7 +74,7 @@ def scan_target(address, ports, args, timeout, workers, retries):
             host.ports = scan_ports(
                 address, ports, ConnectEngine(), timeout, workers
             )
-            host.reason = "tcp-connect-fallback"
+            host.engine_note = "tcp-connect-fallback"
     elif args.sU:
         host.ports = scan_ports(
             address, ports, UdpEngine(), timeout, workers
@@ -89,6 +94,9 @@ def scan_target(address, ports, args, timeout, workers, retries):
 
 
 def main() -> int:
+    if len(sys.argv) == 1 or sys.argv[1] in COMMANDS:
+        return console(sys.argv[1:])
+
     parser = build_parser()
     args = parser.parse_args()
 
@@ -107,16 +115,18 @@ def main() -> int:
     except ValueError as exc:
         parser.error(str(exc))
 
+    # A failed check belongs in the report, never in the follow-up work list.
+    missed = []
+
+    def keep_failure(address, reason):
+        missed.append((address, reason))
+
     discovered = []
     for network in networks:
         if args.Pn:
             discovered.extend(hosts(network))
         else:
-            discovered.extend(discover_hosts(network))
-
-    if not discovered:
-        print("No responsive hosts discovered.")
-        return 0
+            discovered.extend(discover_hosts(network, on_failure=keep_failure))
 
     results = []
     for address in discovered:
@@ -143,6 +153,7 @@ def main() -> int:
             "hostname": item.hostname,
             "state": item.state,
             "reason": item.reason,
+            **({"engine_note": item.engine_note} if item.engine_note else {}),
             "latency_ms": item.latency_ms,
             "ports": [port.__dict__ for port in item.ports],
         }
@@ -153,6 +164,11 @@ def main() -> int:
         for item in serializable:
             item["host_profile"] = classify_host(item["ports"])
 
+    serializable.extend(
+        {"host": str(address), "hostname": "", "state": "unknown",
+         "reason": reason, "latency_ms": None, "ports": []}
+        for address, reason in sorted(missed)
+    )
     text = normal(serializable, args.verbose)
     print(render_report(serializable) if args.dashboard else text)
 
