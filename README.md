@@ -1,83 +1,91 @@
 # NAMI Maps
 
 **Network Analysis & Mapping Intelligence**
-
 Developed by **Punith Kumar M G**
 
-A computer can be running even when a network check gets no reply.
-NAMI keeps a row for that device and explains the result in the terminal
-and in the [offline viewer](docs/index.html).
+This branch uses the same commands in `./nami`, `python3 nami.py` and the
+interactive prompt. It supports local Linux socket inspection and offline
+review of NAMI reports. Both launchers reject remote targets and old
+scanner flags. They never start a remote scan.
 
 ## Start on Kali
 
-From the project directory, use Python 3.9 or newer. The console uses the
-standard library. Launch it with `./nami` or `python3 nami.py`.
+Use Python 3.9 or later. The console uses the standard library and reads
+the local Linux socket tables without sending network traffic.
 
-```text
-nami › demo
-nami › why 2
+```sh
+./nami map here
+./nami map here save desk.json
+./nami ports 1 in desk.json
 ```
 
-The second sample device shows **Unconfirmed**. For your own data, enter
-`read report.json` and use the number, address or name shown in your report.
-Quote file names containing spaces. Enter `list` to see all rows again,
-`help` for the menu or `quit` to leave.
+Run `./nami` by itself to open a session. Try these lines one at a time.
 
-| From the shell | What you get |
+```text
+map demo
+ports 1
+why 2
+list
+quit
+```
+
+The first sample device has two port records. The second shows
+**Unconfirmed** because a check did not confirm a reply. A device may be
+running even if it did not answer.
+
+## Commands
+
+| Inside the console | What happens |
 | --- | --- |
-| `./nami here` | The name of the computer running NAMI, the current UTC time and whether the local ping program is on PATH |
-| `./nami here save desk.json` | A dated check-in file with the local device name. Existing files are never overwritten. |
-| `./nami read report.json` | A numbered list from a saved report |
-| `./nami why 2 in report.json` | The evidence behind the second row |
-| `./nami why 2 in demo` | A sample explanation without a report file |
+| `map here` | Read local TCP listeners and bound UDP ports. |
+| `map here save desk.json` | Also save a timestamped snapshot in a new file. |
+| `here` | Show this computer's name, UTC time and whether the ping program is on PATH. |
+| `here save name.json` | Save a dated check-in with the device name and no ports. |
+| `map demo` | Load sample data without opening a file. |
+| `map desk.json` | Open a saved report. |
+| `ports 1` | Show the first device's port records. |
+| `why 2` | Explain the second device's status. |
+| `ports studio in demo` | Select a sample device by name. |
+| `why 2 in office.json` | Explain a record from a specific file. |
+| `list` | Return to the device list. |
+| `save copy.json` | Save the complete current report without overwriting an existing file. |
+| `help` | Show the command guide. |
+| `quit` | Leave the console. |
 
-The console works offline. It does not contact any machine. To document
-that another computer is running, use `here save desk.json` on **that computer**,
-then open its file on the reviewing computer. A check-in describes one moment,
-can be edited, and cannot prove the device's current state or identity.
+For a single command, put `./nami` or `python3 nami.py` before the words
+in the table. For example, `python3 nami.py why 2 in demo` prints an
+explanation and exits. For file names with spaces use quotes, as in
+`./nami map "lab report.json"`. Device numbers start at 1. A name or
+address in a report selects matching records without contacting the device.
 
-## What a result means
+## How to read a snapshot
 
-| Display | Meaning |
-| --- | --- |
-| **Ping succeeded** | The ping program returned success at check time. |
-| **Unconfirmed** | No reply was confirmed, the process timed out or the report lacks evidence. The device may still be on. |
-| **Check failed** | The local program was missing, could not run or returned an error. |
-| **Unchecked** | The reachability check was skipped. Port records are shown separately. |
-| **Local check-in** | A local copy of NAMI recorded its hostname and time. |
-| **Reported up / down** | An older report supplied a label without the underlying check result. |
+- **Local snapshot** records the current computer's socket state. NAMI
+  reads the TCP and UDP tables for IPv4 and IPv6 under `/proc/net`.
+  It shows each protocol and port pair once, even when several interfaces
+  share it. Inside a VM or container, this reflects the network namespace
+  visible to that process.
+- **Listening** means a local TCP socket is listening. **Bound** marks
+  a local unconnected UDP socket. Neither proves that another computer
+  can reach that port. Missing tables produce a warning in the snapshot.
+- **Local check-in** records the device name and time only. A saved report
+  can be edited and cannot prove current power state or identity.
+- **Ping succeeded**, **Unconfirmed**, **Check failed** and **Unchecked**
+  describe observations in saved reports. A local error differs from an
+  unanswered check. Older reports may only have an up or down label, and
+  missing rows cannot be recovered from those files.
 
-An unanswered check cannot establish power state. Older files may omit silent
-devices altogether. Reopening an old report cannot recover missing records.
+## Offline viewer
 
-## Browser view
+Open [docs/index.html](docs/index.html) locally and choose **Import JSON**.
+The initial view contains labelled sample data. In **Devices**, select
+**Why?** or type `why 2` to inspect a result. **Ports** shows the port
+records, including service details when the report contains them.
 
-Open [docs/index.html](docs/index.html) locally, then select **Import JSON**.
-The initial data is a labelled example. In **Devices**, select **Why?** or type
-`why 2` in the search box for the second observation. In **Ports**, search by
-device, service, product, version, OS hint or role. The counters describe the
-entire file.
-
-**Export JSON** in Devices saves every matching device with its port records,
-including devices with none. In Ports it saves only matching port records
-grouped by original device row. A host profile still describes the original
-report. These are filtered views. Keep the original file for raw fields such
-as banners. The viewer processes the file in memory without uploading it.
-
-## Compatibility
-
-The existing collection interface stays in `nami.py` for older scripts.
-The new launcher `./nami` only accepts the local commands above. The Python
-entry point reserves the console command names when they are the first argument.
-Use the existing collection tools only for systems you own or have explicit
-permission to assess.
-
-**Report format change.** Failed checks used to drop records, even preventing
-an output file when all checks failed. Text, JSON and XML now include these
-observations. In JSON, check `state` and `reason` to count confirmed results. A missed check has `state` set to `unknown`, no port records
-and no measured processing time. The XML host element uses `status` and
-`reason`. An engine fallback is recorded separately as `engine_note` in JSON
-and XML. The set of devices receiving further checks is unchanged.
+The browser filters locally. Exporting in **Devices** keeps all matching
+devices, including those with no ports. Exporting in **Ports** keeps only
+matching port records grouped by device. Keep the original report for raw
+fields that may be omitted from a filtered export.
 
 ## Tests
 
@@ -86,182 +94,9 @@ python3 -m unittest discover -s tests -v
 node --test tests/viewer.test.js
 ```
 
-The Python suite simulates check outcomes. The optional JavaScript suite
-uses Node's built-in test runner with table and form stand-ins.
-
-<details>
-<summary>Existing collection features and report fields</summary>
-
-### Implemented
-
-- IPv4 target and CIDR parsing
-- Hostname resolution
-- ICMP-based host discovery
-- `-sn` host-discovery-only mode
-- `-Pn` skip-discovery mode
-- TCP connect scanning
-- UDP scanning
-- Port lists and ranges with `-p`
-- Timing profiles `-T1` through `-T5`
-- Concurrent scanning
-- Reverse DNS
-- Service identification with `-sV`
-- HTTP/HTTPS probing
-- SSH/FTP/SMTP banner recognition
-- Normal output
-- JSON output with `-oJ`
-- XML output with `-oX`
-- Normal file output with `-oN`
-- Verbose mode with `-v`
-- Standard-library runtime
-
-## Fingerprint intelligence
-
-The existing `-sV` option classifies observed TCP banners using curated
-SSH, HTTP, FTP, SMTP, IMAP and POP3 signatures. Product versions are
-extracted separately from protocol versions.
-
-### Match labels
-
-- **High** means a recognizable product with a self-reported version.
-- **Medium** means a recognizable protocol or product without a version.
-- **Low** means a conventional port assignment with no service verification.
-- **Unknown** means there was no matching evidence.
-
-These categories describe the available evidence. They cannot prove software identity. Hidden, modified or misleading banners can defeat
-identification. UDP fingerprints, broad protocol probing and TCP/IP OS fingerprinting
-remain future work.
-
-## Host intelligence
-
-With `-sV`, NAMI now adds a `host_profile` to each TCP scan report.
-It uses the service evidence already collected.
-
-- OS hints can include Ubuntu, Debian, FreeBSD or Windows when an observed service
-  explicitly suggests one. Generic OpenSSH is not evidence of Linux.
-- Services can suggest web, mail, file transfer and remote administration roles.
-  A device can have multiple roles.
-- Conflicting OS families are reported as ambiguous. Missing evidence is marked unknown.
-- Even a matching OS hint has low confidence because banners can be
-  modified and services can run in containers or behind proxies.
-
-</details>
-
-<details>
-<summary>Project structure and roadmap</summary>
-
-## Architecture
-
-```text
-NAMI-MAPS/
-├── nami                     # Local console launcher
-├── nami.py                  # Existing entry point
-├── docs/index.html          # Standalone report viewer
-├── modules/
-│   ├── __init__.py
-│   ├── console.py           # Local check-ins and report review
-│   ├── status.py            # Host status and explanations
-│   ├── dashboard.py         # Terminal report
-│   ├── discovery.py         # Host discovery
-│   ├── services.py          # Service/version probes
-│   └── output.py            # Normal/JSON/XML output
-├── requirements.txt
-├── README.md
-├── LICENSE
-└── .gitignore
-```
-
-## Roadmap to NAMI 1.0
-
-### Phase 1 — Scanning Engine
-- TCP SYN scanning
-- Improved TCP state classification
-- Full UDP probe engine
-- IPv6
-- ARP/Neighbor Discovery
-- ICMPv6
-- SCTP support
-- Adaptive retransmission and congestion control
-
-### Phase 2 — Fingerprinting
-- Large service-probe database
-- Application/version matching
-- TLS/SSL fingerprinting
-- HTTP technology detection
-- CPE generation
-- MAC vendor identification
-- TCP/IP OS fingerprinting
-- Device classification
-
-### Phase 3 — Intelligence
-- DNS intelligence
-- Network topology mapping
-- Traceroute
-- Asset inventory
-- Host/service correlation
-- Scan history and diffing
-- Risk scoring
-- Exposure summaries
-
-### Phase 4 — Script Engine
-- Native NAMI plugin system
-- Safe discovery scripts
-- Service-specific enumeration
-- Custom user probes
-- Script categories and metadata
-- Sandboxed execution model
-
-### Phase 5 — Output & Automation
-- JSON, XML, CSV, NDJSON
-- HTML reports
-- Machine-readable API mode
-- Streaming output
-- Scan resume/checkpoints
-- Configuration profiles
-- CI/CD integration
-
-### Phase 6 — Futuristic NAMI
-- Adaptive scan planning
-- Intelligent probe selection
-- Distributed scanning workers
-- Passive + active asset correlation
-- Baseline comparison
-- Anomaly detection
-- Network graph generation
-- Optional AI-assisted result summarization
-
-## Design Principle
-
-NAMI should not become a collection of random scanning scripts. The long-term architecture is:
-
-```text
-Target Parser
-     ↓
-Discovery Engine
-     ↓
-Scan Scheduler
-     ↓
-Protocol Engines
-     ├── TCP
-     ├── UDP
-     ├── ICMP
-     ├── IPv6
-     └── ARP/ND
-     ↓
-Fingerprint Engine
-     ├── Services
-     ├── TLS
-     ├── OS
-     └── Device
-     ↓
-Intelligence Engine
-     ↓
-Output / Reporting / API
-```
-
-Each layer should remain independently testable and replaceable.
-
-</details>
+The Python tests cover both launchers, local table parsing, error handling
+and file round trips. The optional Node tests use table and form stand-ins
+to exercise the viewer's JavaScript.
 
 ## License
 

@@ -10,7 +10,8 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
-import nami
+from modules.discovery import _ping_outcome
+from modules.output import write_json, write_xml
 from modules.console import console
 from modules.dashboard import render_report
 from modules.output import normal
@@ -28,33 +29,29 @@ class StatusTest(unittest.TestCase):
         """Exercise file writing with fixed outcomes, without actually running ping."""
         xml = self.root / "records.xml"
         log = self.root / "text.txt"
-        args = ["nami.py", ",".join(outcomes), "-sn", "-v", "-oJ", str(self.report),
-                "-oX", str(xml), "-oN", str(log)]
-        if skip:
-            args.append("-Pn")
-
         def fake_ping(command, **kwargs):
             result = outcomes[command[-1]]
             if isinstance(result, Exception):
                 raise result
             return subprocess.CompletedProcess(command, result)
 
-        with patch("sys.argv", args), patch("subprocess.run", side_effect=fake_ping) as ping, \
-                patch("socket.gethostbyaddr", return_value=("desk", [], [])) as lookup, \
-                patch.object(nami, "scan_ports", side_effect=AssertionError("unexpected work")), \
-                patch.object(nami, "scan_target", wraps=nami.scan_target) as followup, \
-                redirect_stdout(io.StringIO()) as out:
-            self.assertEqual(nami.main(), 0)
+        # Feed simulated statuses directly to the renderers. There is no
+        # network command in either launcher.
+        with patch("subprocess.run", side_effect=fake_ping) as ping:
+            records = []
+            for ip in outcomes:
+                reason = "discovery-skipped" if skip else _ping_outcome(ip)
+                records.append({"host": ip, "state": status({"reason": reason})[0],
+                                "reason": reason, "ports": [], "latency_ms": None})
         self.assertEqual(ping.call_count, 0 if skip else len(outcomes))
-        successes = [ip for ip, result in outcomes.items() if skip or result == 0]
-        self.assertEqual([c.args[0] for c in followup.call_args_list], successes)
-        self.assertEqual(lookup.call_count, len(successes))
+        write_json(records, self.report)
+        write_xml(records, xml)
+        log.write_text(normal(records, True), encoding="utf-8")
         rows = json.loads(self.report.read_text(encoding="utf-8"))
         nodes = ET.parse(xml).findall("host")
         self.assertEqual([(r["host"], r["state"], r["reason"]) for r in rows],
                          [(e.get("address"), e.get("status"), e.get("reason")) for e in nodes])
         self.assertEqual(len(rows), len(outcomes))
-        self.assertIn(log.read_text(encoding="utf-8"), out.getvalue())
         for row in rows:
             self.assertIn(status(row)[1], log.read_text(encoding="utf-8"))
             self.assertIn(status(row)[1], render_report(rows, color=False))
@@ -139,7 +136,7 @@ class StatusTest(unittest.TestCase):
             self.report.write_text(json.dumps(obj), encoding="utf-8")
             self.run_console(["read", str(self.report)], 2)
         self.report.write_text("[]", encoding="utf-8")
-        self.assertIn("Empty report", self.run_console(["read", str(self.report)]))
+        self.assertIn("Empty report", self.run_console(["map", str(self.report)]))
         self.assertIn("missing entry", self.run_console(["why", "2", "in", str(self.report)], 2))
 
     def test_saved_names_cannot_control_terminal(self):

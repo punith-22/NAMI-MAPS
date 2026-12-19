@@ -83,7 +83,7 @@ footer{padding-bottom:20px;gap:8px}
   <div class="stats">
     <div>DEVICES<span id="devices">0</span></div>
     <div>PORT RECORDS<span id="ports">0</span></div>
-    <div>OPEN PORTS<span id="openPorts">0</span></div>
+    <div><small id="portMetric">OPEN PORTS</small><span id="openPorts">0</span></div>
   </div>
   <canvas width="900" height="500" aria-hidden="true"></canvas>
 </article>
@@ -128,6 +128,7 @@ const checks = new Map([
   ['ping-denied', ['Check failed','This computer did not allow the ping program to run.','error']],
   ['ping-error', ['Check failed','The ping command failed. Device status is unknown.','error']],
   ['discovery-skipped', ['Unchecked','The reachability check was skipped.','neutral']],
+  ['local-sockets', ['Local snapshot','NAMI recorded a local check at this time.','good']],
   ['local-check-in', ['Local check-in','NAMI ran on this device at the recorded time.','good']]
 ])
 function statusOf(h) {
@@ -158,7 +159,7 @@ function normalize(obj) {
       return port
     })
     const data = {host:raw.host,hostname:String(raw.hostname||''),ports}
-    for (const key of ['state','reason','observed_at','engine_note'])
+    for (const key of ['state','reason','observed_at','engine_note','coverage_note'])
       if (typeof raw[key]==='string') data[key]=raw[key]
     if (typeof raw.up==='boolean') data.up=raw.up
     if (Number.isFinite(raw.latency_ms)) data.latency_ms=raw.latency_ms
@@ -182,7 +183,9 @@ function load(obj,title) {
   $('msg').textContent=''
   $('devices').textContent=devices.length.toLocaleString()
   $('ports').textContent=portRows.length.toLocaleString()
-  $('openPorts').textContent=portRows.filter(({p})=>p.state==='open').length.toLocaleString()
+  const local=devices.length>0 && devices.every(h=>h.data.reason==='local-sockets')
+  $('portMetric').textContent=local?'TCP LISTENERS':'OPEN PORTS'
+  $('openPorts').textContent=portRows.filter(({p})=>p.state===(local?'listening':'open')).length.toLocaleString()
   switchView(true)
 }
 function switchView(hosts) {
@@ -248,7 +251,7 @@ function drawDevice(row,h) {
   address(row,h)
   badge(row,h.label,h.tone)
   cell(row,h.data.ports.length,'ports')
-  cell(row,h.data.observed_at||h.reason,'wrap')
+  cell(row,h.data.coverage_note||h.data.observed_at||h.reason,'wrap')
   const button=document.createElement('button')
   button.textContent=expanded===h.id?'Close':'Why?'
   button.setAttribute('aria-label',button.textContent+' '+h.data.host)
@@ -268,6 +271,8 @@ function drawDevice(row,h) {
   const head=document.createElement('b')
   head.textContent='Record '+h.id+'   ·   '+h.label
   const lines=[h.reason]
+  if (h.data.coverage_note) lines.push(h.data.coverage_note)
+  if (h.data.reason==='local-sockets') lines.push('Local socket state alone cannot establish external reachability.')
   if (['no-reply','ping-timeout'].includes(h.data.reason))
     lines.push('A device can be running without replying to ping. For a dated check-in, run ./nami here on that device.')
   if (h.data.reason==='local-check-in') lines.push('This saved record cannot verify the device’s current state.')
@@ -286,7 +291,7 @@ function render() {
     const {h,p}=item
     address(row,h)
     cell(row,p.port+'/'+p.protocol,'addr')
-    badge(row,p.state,p.state==='open'?'good':'')
+    badge(row,p.state,['open','listening'].includes(p.state)?'good':'')
     for (const v of [p.service,[p.product,p.version].join(' ').trim(),p.confidence||'not-probed',h.os,h.roles])
       cell(row,v||'—')
   }

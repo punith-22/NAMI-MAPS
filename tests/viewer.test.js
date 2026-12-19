@@ -90,3 +90,12 @@ test('invalid imports keep the last report, and empty files show no devices',asy
   assert.equal(get('save').disabled,true)
   assert.deepEqual(selected(),[])
 })
+test('local snapshots show TCP listeners separately and retain coverage warnings',()=>{
+  const {get,load,selected}=viewer()
+  load([{host:'workstation',reason:'local-sockets',state:'observed',coverage_note:'Some tables unavailable',
+         ports:[{protocol:'tcp',port:8080,state:'listening'},{protocol:'udp',port:53,state:'bound'}]}],'sample.json')
+  assert.equal(get('portMetric').textContent,'TCP LISTENERS')
+  assert.equal(get('openPorts').textContent,'1')
+  assert.equal(get('rows').children[0].children[2].children[0].textContent,'Local snapshot')
+  assert.equal(selected()[0].coverage_note,'Some tables unavailable')
+})

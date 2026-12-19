@@ -9,6 +9,7 @@ CHECKS = {
     "ping-denied": ("unknown", "Check failed", "This computer did not allow the ping program to run."),
     "ping-error": ("unknown", "Check failed", "The ping command failed. Device status is unknown."),
     "discovery-skipped": ("unknown", "Unchecked", "The reachability check was skipped."),
+    "local-sockets": ("observed", "Local snapshot", "NAMI recorded a local check at this time."),
     "local-check-in": ("observed", "Local check-in", "NAMI ran on this device at the recorded time."),
 }
 
